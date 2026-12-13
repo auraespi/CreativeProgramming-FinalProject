@@ -1,4 +1,5 @@
 #include "ofApp.h"
+#include <cmath>
 
 //--------------------------------------------------------------
 void ofApp::setup(){
@@ -9,6 +10,19 @@ void ofApp::setup(){
 
 //--------------------------------------------------------------
 void ofApp::update(){
+
+	// One full trip across the track takes three secons.
+	const float loopDuration = 3.0f;
+	const float elapsedCycles = ofGetElapsedTimef() / loopDuration;
+
+	for (int i = 0; i < channelCount; ++i) {
+		// Start each channel one third of a cycle ahead of the previous one.
+		const float phaseOffset = static_cast<float>(i)/ channelCount;
+
+		// Keep only the fractional part so the signal loops from 0 to 1.
+		signalPosition[i] = std::fmod(elapsedCycles + phaseOffset, 1.0f);
+
+	}
 
 }
 
@@ -24,7 +38,6 @@ void ofApp::draw(){
 	}
 
 	// Divide the available width into three evently spaced panels.
-	const int channelCount = 3;
 	const float margin = ofGetWidth() * 0.06f;
 	const float gap = ofGetWidth() * 0.025f;
 	const float panelWidth = (ofGetWidth() - (margin * 2) - (gap * (channelCount - 1))) / channelCount;
@@ -63,9 +76,23 @@ void ofApp::draw(){
 		ofSetColor(41, 58, 66);
 		ofDrawRectangle(trackX, trackY, trackWidth, 14.0f);
 
-		// Mark the activation zone from 60% to 80% of the track.
+		// Draw the activation zone using the shared limits.
 		ofSetColor(55, 107, 108);
-		ofDrawRectangle(trackX + trackWidth * 0.6f, trackY, trackWidth * 0.2f, 14.0f);
+		ofDrawRectangle(trackX + trackWidth * zoneStart, trackY, trackWidth * (zoneEnd - zoneStart), 14.0f);
+
+		// Convert the signal's position from a fraction to pixels.
+		const float position = signalPosition[i];
+		const float signalX = trackX + trackWidth * position;
+
+		// Make the signal brighter while it's inside the activation zone.
+		if (position >= zoneStart && position <= zoneEnd) {
+			ofSetColor(116, 244, 224);
+		}
+		else {
+			ofSetColor(242, 239, 220);
+		}
+
+		ofDrawCircle(signalX, trackY + 7.0f, 5.0f);
 
 	}
 }

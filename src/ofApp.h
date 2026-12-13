@@ -20,5 +20,13 @@ class ofApp : public ofBaseApp{
 		void windowResized(int w, int h);
 		void dragEvent(ofDragInfo dragInfo);
 		void gotMessage(ofMessage msg);
-		
+
+	private:
+		// Store each signal's position as a fraction of its track.
+		static constexpr int channelCount = 3;
+		static constexpr float zoneStart = 0.6f;
+		static constexpr float zoneEnd = 0.8f;
+
+		float signalPosition[channelCount] = {};
+
 };

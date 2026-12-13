@@ -29,4 +29,12 @@ class ofApp : public ofBaseApp{
 
 		float signalPosition[channelCount] = {};
 
+		// Track whether each button is held and whether its channel is open.
+		bool buttonHeld[channelCount] = {};
+		bool channelOpen[channelCount] = {};
+
+		// Keep the final message visible once all channels have opened together.
+		bool messageRevealed = false;
+
+		void setChannelButton(int channel, bool pressed);
 };

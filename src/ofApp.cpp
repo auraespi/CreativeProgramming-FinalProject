@@ -47,6 +47,10 @@ void ofApp::draw(){
 	ofSetColor(226, 90, 80);
 	ofDrawBitmapString("OFFICIAL SIGNAL", margin, panelY - 30.0f);
 
+	// Match each channel with a key hint and a message fragment
+	const std::string keyLabels[channelCount] = { "HOLD A", "HOLD G", "HOLD L" };
+	const std::string messageFragments[channelCount] = { "BREAK", "THE", "CAPITOL" };
+
 	for (int i = 0; i < channelCount; ++i) {
 		//Place each panel to the right of the previous one.
 		const float x = margin + (panelWidth + gap) * i;
@@ -65,8 +69,20 @@ void ofApp::draw(){
 		ofSetColor(242, 239, 220);
 		ofDrawBitmapString("CHANNEL 0" + ofToString(i + 1), x + 14, panelY + 25.0f);
 
-		ofSetColor(226, 90, 80);
-		ofDrawBitmapString("[ MUTED ]", x + 14, panelY + panelHeight * 0.45f);
+		// Show the fragment only while its channel is open
+		const float statusY = panelY + panelHeight * 0.35f;
+
+		if (channelOpen[i]) {
+			ofSetColor(116, 244, 224);
+			ofDrawBitmapString(messageFragments[i], x + 14, statusY);
+		}
+		else {
+			ofSetColor(226, 90, 80);
+			ofDrawBitmapString("[ MUTED ]", x + 14, statusY);
+		}
+
+		ofSetColor(242, 239, 220);
+		ofDrawBitmapString(keyLabels[i], x + 14, panelY + panelHeight - 22.0f);
 
 		// Draw the track the signal will travel along.
 		const float trackX = x + 14.0f;
@@ -100,11 +116,52 @@ void ofApp::draw(){
 //--------------------------------------------------------------
 void ofApp::keyPressed(int key){
 
+	// Use one key per channel for the keyboard prototype.
+	if (key =='a'|| key == 'A') {
+		setChannelButton(0, true);
+	}
+	else if (key == 'g' || key == 'G') {
+		setChannelButton(1, true);
+	}
+	else if (key == ' ' || key == ' ') {
+		setChannelButton(2, true);
+	}
 }
 
 //--------------------------------------------------------------
 void ofApp::keyReleased(int key){
 
+	// Use one key per channel for the keyboard prototype.
+	if (key == 'a' || key == 'A') {
+		setChannelButton(0, false);
+	}
+	else if (key == 'g' || key == 'G') {
+		setChannelButton(1, false);
+	}
+	else if (key == ' ' || key == ' ') {
+		setChannelButton(2, false);
+	}
+}
+
+void ofApp::setChannelButton(int channel, bool pressed) {
+
+	// Ignore repeated key events and keep the result visible after success.
+	if (messageRevealed || buttonHeld[channel] == pressed) {
+		return;
+	}
+
+	buttonHeld[channel] = pressed;
+
+	// Check where the signal is at the moment the button is pressed.
+	const float position = signalPosition[channel];
+	const bool insideZone = position >= zoneStart && position <= zoneEnd;
+	channelOpen[channel] = pressed && insideZone;
+
+	// Reveal the message once all three channels are open together.
+	if (channelOpen[0] && channelOpen[1] && channelOpen[2]) {
+		messageRevealed = true;
+	}
+	
 }
 
 //--------------------------------------------------------------

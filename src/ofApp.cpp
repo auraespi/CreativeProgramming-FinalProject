@@ -6,12 +6,60 @@ void ofApp::setup(){
 
 	// Set the title of the broadcast window.
 	ofSetWindowTitle("Break the Capitol");
+
+	// Wait for Firmata to initialize before configuring the pins.
+	ofAddListener(ard.EInitialized, this, &ofApp::setupArduino);
+
+	if (!ard.connect("COM3", 57600)) {
+		ofLogError() << "Could not open COM3";
+	}
+}
+
+void ofApp::setupArduino(const int& version) {
+
+	// Configure the button pins once Firmata is ready.
+	ofRemoveListener(ard.EInitialized, this, &ofApp::setupArduino);
+
+	for (int i = 0; i < channelCount; ++i) {
+		ard.sendDigitalPinMode(buttonPins[i], ARD_INPUT_PULLUP);
+	}
+
+	arduinoReady = true;
+	ofLogNotice() << "Arduino ready on COM3. Firmware version: " << version;
 }
 
 //--------------------------------------------------------------
 void ofApp::update(){
 
-	 // Pause on the title and end screens.
+	// Read the Arduino even when the game is on a menu screen.
+	ard.update();
+
+	if (arduinoReady) {
+		const float inputTime = ofGetElapsedTimef();
+
+		for (int i = 0; i < channelCount; ++i) {
+			const int value = ard.getDigital(buttonPins[i]);
+
+			if (value == ARD_LOW || value == ARD_HIGH) {
+				const bool pressed = value == ARD_LOW;
+
+				if (pressed != lastArduinoReading[i]) {
+					lastArduinoReading[i] = pressed;
+					arduinoChangedAt[i] = inputTime;
+				}
+
+				// Accept the change after 25 ms of a stable reading.
+				if (pressed != stableArduinoPressed[i] && inputTime - arduinoChangedAt[i] >= 0.025f) {
+					stableArduinoPressed[i] = pressed;
+					ofLogNotice() << "Channel " << i + 1 << (pressed ? "pressed" : "released");
+					setChannelButton(i, pressed);
+				}
+			}
+		}
+	}
+
+
+	// Pause on the title and end screens.
 	if (!gameStarted || gameOver || messageRevealed) {
 		return;
 	}

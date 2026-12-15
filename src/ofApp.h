@@ -36,6 +36,18 @@ class ofApp : public ofBaseApp{
 		bool buttonHeld[channelCount] = {};
 		bool channelOpen[channelCount] = {};
 
+		// Read one physical button per channel.
+		ofArduino ard;
+		bool arduinoReady = false;
+		const int buttonPins[channelCount] = { 10, 11, 12 };
+
+		// Wait for each mechanical button to settle before using its state.
+		bool lastArduinoReading[channelCount] = {};
+		bool stableArduinoPressed[channelCount] = {};
+		float arduinoChangedAt[channelCount] = {};
+
+		void setupArduino(const int & version);
+
 		// Keep the final message visible after the last level.
 		bool messageRevealed = false;
 

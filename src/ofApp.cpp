@@ -11,17 +11,14 @@ void ofApp::setup(){
 //--------------------------------------------------------------
 void ofApp::update(){
 
-	// One full trip across the track takes three secons.
-	const float loopDuration = 3.0f;
-	const float elapsedCycles = ofGetElapsedTimef() / loopDuration;
+	// Use a shorter signal cycle from level two onward.
+	const float loopDuration = (level == 1) ? 3.0f : 2.0f;
+	const float elapsedCycles = (ofGetElapsedTimef() - levelStartTime) / loopDuration;
 
 	for (int i = 0; i < channelCount; ++i) {
-		// Start each channel one third of a cycle ahead of the previous one.
-		const float phaseOffset = static_cast<float>(i)/ channelCount;
-
-		// Keep only the fractional part so the signal loops from 0 to 1.
+		// Start each signal at a different point in the cycle.
+		const float phaseOffset = static_cast<float>(i) / channelCount;
 		signalPosition[i] = std::fmod(elapsedCycles + phaseOffset, 1.0f);
-
 	}
 
 }
@@ -47,8 +44,12 @@ void ofApp::draw(){
 	ofSetColor(226, 90, 80);
 	ofDrawBitmapString("OFFICIAL SIGNAL", margin, panelY - 30.0f);
 
+	// Display the current level above the middle channel.
+	ofSetColor(242, 239, 220);
+	ofDrawBitmapString("LEVEL " + ofToString(level) + " / 3", ofGetWidth() * 0.45f, panelY - 30.0f);
+
 	// Match each channel with a key hint and a message fragment
-	const std::string keyLabels[channelCount] = { "HOLD A", "HOLD G", "HOLD L" };
+	const std::string keyLabels[channelCount] = { "PLAYER YELLOW (A)", "PLAYER GREEN (G)", "PLAYER BLUE (spacebar)" };
 	const std::string messageFragments[channelCount] = { "BREAK", "THE", "CAPITOL" };
 
 	for (int i = 0; i < channelCount; ++i) {
@@ -145,23 +146,41 @@ void ofApp::keyReleased(int key){
 
 void ofApp::setChannelButton(int channel, bool pressed) {
 
-	// Ignore repeated key events and keep the result visible after success.
+	// Ignore repeated key events from a key that is already held.
 	if (messageRevealed || buttonHeld[channel] == pressed) {
 		return;
 	}
 
 	buttonHeld[channel] = pressed;
 
-	// Check where the signal is at the moment the button is pressed.
+	// Check only new presses on channels that are still closed.
+	if (!pressed || channelOpen[channel]) {
+		return;
+	}
+
+	// Open the channel only if its signal is inside the blue zone.
 	const float position = signalPosition[channel];
 	const bool insideZone = position >= zoneStart && position <= zoneEnd;
+
+	if (!insideZone) {
+		return;
+	}
 	channelOpen[channel] = pressed && insideZone;
 
-	// Reveal the message once all three channels are open together.
+	// Advance once every player has opened their channel.
 	if (channelOpen[0] && channelOpen[1] && channelOpen[2]) {
-		messageRevealed = true;
+		if (level == 3) {
+			messageRevealed = true;
+		} else {
+			++level;
+			levelStartTime = ofGetElapsedTimef();
+
+			// Close all channels for the next level.
+			for (int i = 0; i < channelCount; ++i) {
+				channelOpen[i] = false;
+			}
+		}
 	}
-	
 }
 
 //--------------------------------------------------------------

@@ -33,8 +33,12 @@ class ofApp : public ofBaseApp{
 		bool buttonHeld[channelCount] = {};
 		bool channelOpen[channelCount] = {};
 
-		// Keep the final message visible once all channels have opened together.
+		// Keep the final message visible after the last level.
 		bool messageRevealed = false;
+
+		// Store the current level and when it started.
+		int level = 1;
+		float levelStartTime = 0.0f;
 
 		void setChannelButton(int channel, bool pressed);
 };

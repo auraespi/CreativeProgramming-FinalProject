@@ -11,19 +11,31 @@ void ofApp::setup(){
 //--------------------------------------------------------------
 void ofApp::update(){
 
-	// Freeze the tracks when the game ends.
-	if (gameOver || messageRevealed) {
+	 // Pause on the title and end screens.
+	if (!gameStarted || gameOver || messageRevealed) {
 		return;
 	}
 
-	// Use a shorter signal cycle from level two onward.
+	const float now = ofGetElapsedTimef();
+
+	// Wait for the next-level screen to finish.
+	if (nextLevelUntil > 0.0f) {
+		if (now < nextLevelUntil) {
+			return;
+		}
+
+		nextLevelUntil = 0.0f;
+		levelStartTime = now;
+	}
+
+	// Move the three signals with different starting positions.
+	const float levelTime = now - levelStartTime;
 	const float loopDuration = (level == 1) ? 3.0f : 2.0f;
-	const float elapsedCycles = (ofGetElapsedTimef() - levelStartTime) / loopDuration;
 
 	for (int i = 0; i < channelCount; ++i) {
-		// Start each signal at a different point in the cycle.
 		const float phaseOffset = static_cast<float>(i) / channelCount;
-		signalPosition[i] = std::fmod(elapsedCycles + phaseOffset, 1.0f);
+
+		signalPosition[i] = std::fmod(levelTime / loopDuration + phaseOffset, 1.0f);
 	}
 
 }
@@ -37,6 +49,54 @@ void ofApp::draw(){
 	ofSetColor(29, 47, 54);
 	for (int y = 0; y < ofGetHeight(); y += 6) {
 		ofDrawLine(0, y, ofGetWidth(), y);
+	}
+
+	const float middleY = ofGetHeight() * 0.5f;
+
+	// Show the title and the instructions before a game starts.
+	if (!gameStarted) {
+		ofSetColor(116, 224, 224);
+		drawCenteredText("BREAK THE CAPITOL", middleY - 100);
+
+		ofSetColor(242, 239, 220);
+		drawCenteredText("PRESS ANY BUTTON TO START", middleY - 52);
+		drawCenteredText("Each player controls one channel.", middleY + 10);
+		drawCenteredText("Press your button when the signal is in the blue zone.", middleY + 32);
+		drawCenteredText("In level 3, wait until the bomb is outside the zone.", middleY + 54);
+		drawCenteredText("A wrong press costs a life. Open all three channels to advance.", middleY + 76);
+		return;
+		
+	}
+
+	// Show the result and wait for a new press.
+	if (gameOver || messageRevealed) {
+		if (gameOver) {
+			ofSetColor(226, 90, 80);
+			drawCenteredText("GAME OVER", middleY - 36);
+			ofSetColor(242, 239, 220);
+			drawCenteredText("PRESS ANY BUTTON TO RESTART", middleY + 15);
+		} else {
+			ofSetColor(116, 244, 224);
+			drawCenteredText("THE BROADCAST IS OURS", middleY - 60);
+			drawCenteredText("YOU BROKE THE CAPITOL", middleY - 30);
+			ofSetColor(242, 239, 220);
+			drawCenteredText("WE ARE STILL HERE", middleY + 12);
+			drawCenteredText("PRESS ANY BUTTON TO PLAY AGAIN", middleY + 55);
+		}
+		return;
+	}
+
+	// Show the upcoming level while the game is paused.
+	if (nextLevelUntil > 0.0f) {
+		const int secondsLeft = static_cast<int>(
+			std::ceil(nextLevelUntil - ofGetElapsedTimef()));
+
+		ofSetColor(116, 244, 224);
+		drawCenteredText("NEXT LEVEL: " + ofToString(level), middleY - 18);
+
+		ofSetColor(242, 239, 220);
+		drawCenteredText("Starting in " + ofToString(secondsLeft), middleY + 20);
+		return;
 	}
 
 	// Divide the available width into three evently spaced panels.
@@ -110,6 +170,7 @@ void ofApp::draw(){
 		const float trackY = panelY + panelHeight * 0.72f;
 		const float trackWidth = panelWidth - 28.0f;
 
+		ofFill();
 		ofSetColor(41, 58, 66);
 		ofDrawRectangle(trackX, trackY, trackWidth, 14.0f);
 
@@ -132,6 +193,15 @@ void ofApp::draw(){
 		ofDrawCircle(signalX, trackY + 7.0f, 5.0f);
 
 	}
+}
+
+void ofApp::drawCenteredText(const std::string& text, float y) {
+
+	// Center one line of text using its bitmap bounds.
+	const ofRectangle bounds = ofBitmapFont().getBoundingBox(text, 0, 0);
+	const float x = (ofGetWidth() - bounds.width) * 0.5f - bounds.x;
+
+	ofDrawBitmapString(text, x, y);
 }
 
 void ofApp::drawHeart(float x, float y, bool filled) {
@@ -157,19 +227,11 @@ void ofApp::drawHeart(float x, float y, bool filled) {
 		ofVertex(x + heartX * 0.52f, y - heartY * 0.52f);
 	}
 	ofEndShape(true);
+	ofPopStyle();
 }
 
 //--------------------------------------------------------------
 void ofApp::keyPressed(int key){
-
-	// Restart after a loss or a completed game.
-	if (key == 'r' || key == 'R') {
-		if (gameOver || messageRevealed) {
-			resetGame();
-		}
-		return;
-	}
-
 
 	// Use one key per channel for the keyboard prototype.
 	if (key =='a'|| key == 'A') {
@@ -180,6 +242,10 @@ void ofApp::keyPressed(int key){
 	}
 	else if (key == ' ' || key == ' ') {
 		setChannelButton(2, true);
+	}
+	else if (!gameStarted || gameOver || messageRevealed) {
+		// Restart after a loss or a completed game.
+		resetGame();
 	}
 }
 
@@ -201,36 +267,45 @@ void ofApp::keyReleased(int key){
 void ofApp::setChannelButton(int channel, bool pressed) {
 
 	// Ignore repeated events and track when each button is released.
-	if (messageRevealed || buttonHeld[channel] == pressed) {
+	if (buttonHeld[channel] == pressed) {
 		return;
 	}
 
 	buttonHeld[channel] = pressed;
 
-	// Check only new presses on channels that are still closed.
-	if (!pressed || gameOver || messageRevealed || channelOpen[channel]) {
+	// Only a new press can start a game or attempt to open a channel.
+	if (!pressed) {
 		return;
 	}
 
-	// Open the channel only if its signal is inside the blue zone.
-	// A wrong press costs this player one life.
+	if (!gameStarted || gameOver || messageRevealed) {
+		resetGame();
+		return;
+	}
+
+	// Ignore gameplay presses during the transition or after a channel is open.
+	if (nextLevelUntil > 0.0f || channelOpen[channel]) {
+		return;
+	}
+
+	// Check the signal and the level-three hazard.
 	const float position = signalPosition[channel];
 	const bool insideZone = position >= zoneStart && position <= zoneEnd;
+	const bool bombInsideZone = false;
 
-	if (!insideZone) {
+	// A wrong press costs one life and flashes the lost heart.
+	if (!insideZone || bombInsideZone) {
 		--lives[channel];
-
-		// Flash the heart that was just lost
 		const int lostHeart = lives[channel];
 		heartFlashUntil[channel][lostHeart] = ofGetElapsedTimef() + 0.6f;
 
-		if (lives[channel] == 0) {
+		if (lives[channel] <= 0) {
 			gameOver = true;
 		}
 		return;
 	}
 
-	// A successful press keeps the channel open for this level.
+	// Keep a successful channel open until the level ends.
 	channelOpen[channel] = true;
 
 	if (channelOpen[0] && channelOpen[1] && channelOpen[2]) {
@@ -238,9 +313,9 @@ void ofApp::setChannelButton(int channel, bool pressed) {
 			messageRevealed = true;
 		} else {
 			++level;
-			levelStartTime = ofGetElapsedTimef();
+			nextLevelUntil = ofGetElapsedTimef() + 5.0f;
 
-			// Close all channels for the next level.
+			// Close all channels before the next level.
 			for (int i = 0; i < channelCount; ++i) {
 				channelOpen[i] = false;
 			}
@@ -256,6 +331,10 @@ void ofApp::resetGame() {
 	messageRevealed = false;
 	gameOver = false;
 
+	// Enter the first level and clear any pending transition.
+	gameStarted = true;
+	nextLevelUntil = 0.0f;
+
 	for (int i = 0; i < channelCount; ++i) {
 		lives[i] = 3;
 		channelOpen[i] = false;
@@ -266,6 +345,8 @@ void ofApp::resetGame() {
 		}
 	}
 }
+
+//--------------------------------------------------------------
 
 //--------------------------------------------------------------
 void ofApp::mouseMoved(int x, int y ){

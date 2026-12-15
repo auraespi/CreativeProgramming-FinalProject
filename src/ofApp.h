@@ -40,6 +40,13 @@ class ofApp : public ofBaseApp{
 		int level = 1;
 		float levelStartTime = 0.0f;
 
+		// Wait for a button before starting the first game.
+		bool gameStarted = false;
+
+		// Keep the next-level screen visible until this time.
+		float nextLevelUntil = 0.0f;
+		void drawCenteredText(const std::string & text, float y);
+
 		// Keep each player's lives across all three levels.
 		int lives[channelCount] = { 3, 3, 3 };
 		bool gameOver = false;

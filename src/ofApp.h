@@ -29,6 +29,9 @@ class ofApp : public ofBaseApp{
 
 		float signalPosition[channelCount] = {};
 
+		// Store one bomb position per channel.
+		float bombPosition[channelCount] = {};
+
 		// Track whether each button is held and whether its channel is open.
 		bool buttonHeld[channelCount] = {};
 		bool channelOpen[channelCount] = {};

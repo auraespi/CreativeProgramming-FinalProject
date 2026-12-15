@@ -36,6 +36,11 @@ void ofApp::update(){
 		const float phaseOffset = static_cast<float>(i) / channelCount;
 
 		signalPosition[i] = std::fmod(levelTime / loopDuration + phaseOffset, 1.0f);
+
+		// Move the bombs on a separate loop in level three.
+		if (level == 3) {
+			bombPosition[i] = std::fmod(levelTime / 2.7f + phaseOffset + 0.35f, 1.0f);
+		}
 	}
 
 }
@@ -192,6 +197,27 @@ void ofApp::draw(){
 
 		ofDrawCircle(signalX, trackY + 7.0f, 5.0f);
 
+		// Draw the bomb above the track at its current position.
+		if (level == 3) {
+			const float bombX = trackX + trackWidth * bombPosition[i];
+			const float bombY = trackY - 12.0f;
+
+			ofPushStyle();
+			ofFill();
+
+			// Mark the bomb's exact position on the track.
+			ofSetColor(226, 90, 80);
+			ofDrawLine(bombX, bombY + 6.0f, bombX, trackY + 7.0f);
+			ofDrawCircle(bombX, bombY, 6.0f);
+
+			// Add a small fuse to distinguish it from the signal.
+			ofSetColor(250, 210, 80);
+			ofDrawLine(bombX + 3.0f, bombY - 4.0f, bombX + 7.0f, bombY - 9.0f);
+			ofDrawCircle(bombX + 7.0f, bombY - 9.0f, 1.5f);
+
+			ofPopStyle();
+		}
+
 	}
 }
 
@@ -291,7 +317,7 @@ void ofApp::setChannelButton(int channel, bool pressed) {
 	// Check the signal and the level-three hazard.
 	const float position = signalPosition[channel];
 	const bool insideZone = position >= zoneStart && position <= zoneEnd;
-	const bool bombInsideZone = false;
+	const bool bombInsideZone = level == 3 && bombPosition[channel] >= zoneStart && bombPosition[channel] <= zoneEnd;
 
 	// A wrong press costs one life and flashes the lost heart.
 	if (!insideZone || bombInsideZone) {

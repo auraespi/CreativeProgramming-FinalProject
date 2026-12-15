@@ -11,6 +11,11 @@ void ofApp::setup(){
 //--------------------------------------------------------------
 void ofApp::update(){
 
+	// Freeze the tracks when the game ends.
+	if (gameOver || messageRevealed) {
+		return;
+	}
+
 	// Use a shorter signal cycle from level two onward.
 	const float loopDuration = (level == 1) ? 3.0f : 2.0f;
 	const float elapsedCycles = (ofGetElapsedTimef() - levelStartTime) / loopDuration;
@@ -70,6 +75,21 @@ void ofApp::draw(){
 		ofSetColor(242, 239, 220);
 		ofDrawBitmapString("CHANNEL 0" + ofToString(i + 1), x + 14, panelY + 25.0f);
 
+		// Show the three hearts for the player assigned to this channel.
+		const float now = ofGetElapsedTimef();
+
+		for (int heart =0; heart < 3; ++heart) {
+			const bool hasLife = heart < lives[i];
+			const float flashRemaining = heartFlashUntil[i][heart] - now;
+
+			// Alternate between filled and empty while the flash is active.
+			const bool flashOn = flashRemaining > 0.0f && static_cast<int>(flashRemaining * 12.0f) % 2 ==1;
+
+			const float heartX = x + 23.0f + heart * 25.0f;
+			drawHeart(heartX, panelY + 50.0f,hasLife || flashOn);
+		}
+		
+
 		// Show the fragment only while its channel is open
 		const float statusY = panelY + panelHeight * 0.35f;
 
@@ -114,8 +134,42 @@ void ofApp::draw(){
 	}
 }
 
+void ofApp::drawHeart(float x, float y, bool filled) {
+
+	// Restore the previous drawing style after drawing the heart.
+	ofPushStyle();
+	ofSetColor(226, 90, 80);
+
+	if (filled) {
+		ofFill();
+	} else {
+		ofNoFill();
+	}
+
+	// Trace a heart outline with sine and cosine.
+	ofBeginShape();
+	for (int i = 0; i < 40; ++i) {
+		const float angle = TWO_PI * i / 40.0f;
+		const float s = std::sin(angle);
+		const float heartX = 16.0f * s * s * s;
+		const float heartY = 13.0f * std::cos(angle) - 5.0f * std::cos(2.0f * angle) - 2.0f * std::cos(3.0f * angle) - std::cos(4.0f * angle);
+
+		ofVertex(x + heartX * 0.52f, y - heartY * 0.52f);
+	}
+	ofEndShape(true);
+}
+
 //--------------------------------------------------------------
 void ofApp::keyPressed(int key){
+
+	// Restart after a loss or a completed game.
+	if (key == 'r' || key == 'R') {
+		if (gameOver || messageRevealed) {
+			resetGame();
+		}
+		return;
+	}
+
 
 	// Use one key per channel for the keyboard prototype.
 	if (key =='a'|| key == 'A') {
@@ -146,7 +200,7 @@ void ofApp::keyReleased(int key){
 
 void ofApp::setChannelButton(int channel, bool pressed) {
 
-	// Ignore repeated key events from a key that is already held.
+	// Ignore repeated events and track when each button is released.
 	if (messageRevealed || buttonHeld[channel] == pressed) {
 		return;
 	}
@@ -154,20 +208,31 @@ void ofApp::setChannelButton(int channel, bool pressed) {
 	buttonHeld[channel] = pressed;
 
 	// Check only new presses on channels that are still closed.
-	if (!pressed || channelOpen[channel]) {
+	if (!pressed || gameOver || messageRevealed || channelOpen[channel]) {
 		return;
 	}
 
 	// Open the channel only if its signal is inside the blue zone.
+	// A wrong press costs this player one life.
 	const float position = signalPosition[channel];
 	const bool insideZone = position >= zoneStart && position <= zoneEnd;
 
 	if (!insideZone) {
+		--lives[channel];
+
+		// Flash the heart that was just lost
+		const int lostHeart = lives[channel];
+		heartFlashUntil[channel][lostHeart] = ofGetElapsedTimef() + 0.6f;
+
+		if (lives[channel] == 0) {
+			gameOver = true;
+		}
 		return;
 	}
-	channelOpen[channel] = pressed && insideZone;
 
-	// Advance once every player has opened their channel.
+	// A successful press keeps the channel open for this level.
+	channelOpen[channel] = true;
+
 	if (channelOpen[0] && channelOpen[1] && channelOpen[2]) {
 		if (level == 3) {
 			messageRevealed = true;
@@ -179,6 +244,25 @@ void ofApp::setChannelButton(int channel, bool pressed) {
 			for (int i = 0; i < channelCount; ++i) {
 				channelOpen[i] = false;
 			}
+		}
+	}
+}
+
+void ofApp::resetGame() {
+
+	// Start a new game with three lives per player.
+	level = 1;
+	levelStartTime = ofGetElapsedTimef();
+	messageRevealed = false;
+	gameOver = false;
+
+	for (int i = 0; i < channelCount; ++i) {
+		lives[i] = 3;
+		channelOpen[i] = false;
+
+		// Clear all three heart flashes for this player.
+		for (int heart = 0; heart < 3; ++heart) {
+			heartFlashUntil[i][heart] = 0.0f;
 		}
 	}
 }

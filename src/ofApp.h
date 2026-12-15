@@ -40,5 +40,16 @@ class ofApp : public ofBaseApp{
 		int level = 1;
 		float levelStartTime = 0.0f;
 
+		// Keep each player's lives across all three levels.
+		int lives[channelCount] = { 3, 3, 3 };
+		bool gameOver = false;
+
+		void resetGame();
+
+		// Store when each lost heart should stop flashing.
+		float heartFlashUntil[channelCount][3] = {};
+
+		void drawHeart(float x, float y, bool filled);
+
 		void setChannelButton(int channel, bool pressed);
 };

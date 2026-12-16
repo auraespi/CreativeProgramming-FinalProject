@@ -7,11 +7,45 @@ void ofApp::setup(){
 	// Set the title of the broadcast window.
 	ofSetWindowTitle("Break the Capitol");
 
+	// Load the radio tracks in player order: yellow, green, blue.
+	const std::string audioFiles[channelCount] = {
+		"audio/channel1.wav",
+		"audio/channel2.wav",
+		"audio/channel3.flac"
+	};
+
+	for (int i = 0; i < channelCount; ++i) {
+		if (!radio[i].load(audioFiles[i])) {
+			ofLogError() << "Could not load " << audioFiles[i];
+		}
+
+		radio[i].setLoop(true);
+		radio[i].setVolume(0.25f);
+	}
+
 	// Wait for Firmata to initialize before configuring the pins.
 	ofAddListener(ard.EInitialized, this, &ofApp::setupArduino);
 
 	if (!ard.connect("COM3", 57600)) {
 		ofLogError() << "Could not open COM3";
+	}
+}
+
+void ofApp::startLevelAudio() {
+
+	// Restart all three radio tracks at the start of a level.
+	for (int i = 0; i < channelCount; ++i) {
+		radio[i].stop();
+		radio[i].setPosition(0.0f);
+		radio[i].play();
+	}
+}
+
+void ofApp::stopLevelAudio() {
+
+	// Silence any channels that are still playing.
+	for (int i = 0; i < channelCount; ++i) {
+		radio[i].stop();
 	}
 }
 
@@ -74,6 +108,8 @@ void ofApp::update(){
 
 		nextLevelUntil = 0.0f;
 		levelStartTime = now;
+
+		startLevelAudio();
 	}
 
 	// Move the three signals with different starting positions.
@@ -375,12 +411,16 @@ void ofApp::setChannelButton(int channel, bool pressed) {
 
 		if (lives[channel] <= 0) {
 			gameOver = true;
+			stopLevelAudio();
 		}
 		return;
 	}
 
 	// Keep a successful channel open until the level ends.
 	channelOpen[channel] = true;
+
+	// Cut only the radio of the channel that was opened.
+	radio[channel].stop();
 
 	if (channelOpen[0] && channelOpen[1] && channelOpen[2]) {
 		if (level == 3) {
@@ -418,6 +458,8 @@ void ofApp::resetGame() {
 			heartFlashUntil[i][heart] = 0.0f;
 		}
 	}
+
+	startLevelAudio();
 }
 
 //--------------------------------------------------------------

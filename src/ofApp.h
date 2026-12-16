@@ -41,6 +41,12 @@ class ofApp : public ofBaseApp{
 		bool arduinoReady = false;
 		const int buttonPins[channelCount] = { 10, 11, 12 };
 
+		// Store one radio player per channel.
+		ofSoundPlayer radio[channelCount];
+
+		void startLevelAudio();
+		void stopLevelAudio();
+
 		// Wait for each mechanical button to settle before using its state.
 		bool lastArduinoReading[channelCount] = {};
 		bool stableArduinoPressed[channelCount] = {};

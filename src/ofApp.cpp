@@ -42,6 +42,20 @@ void ofApp::setup(){
 	errorBeep.setLoop(false);
 	errorBeep.setVolume(0.45f);
 
+	// Load the game-over and victory sounds.
+	if (!retrySound.load("audio/retry.wav")) {
+		ofLogError() << "Could not load audio/retry.wav";
+	}
+
+	if (!turnOffSound.load("audio/turnoff.wav")) {
+		ofLogError() << "Could not load audio/turnoff.wav";
+	}
+
+	retrySound.setLoop(false);
+	turnOffSound.setLoop(false);
+	retrySound.setVolume(0.50f);
+	turnOffSound.setVolume(0.50f);
+
 	// Wait for Firmata to initialize before configuring the pins.
 	ofAddListener(ard.EInitialized, this, &ofApp::setupArduino);
 
@@ -438,6 +452,7 @@ void ofApp::setChannelButton(int channel, bool pressed) {
 		if (lives[channel] <= 0) {
 			gameOver = true;
 			stopLevelAudio();
+			retrySound.play();
 		}
 		return;
 	}
@@ -455,6 +470,7 @@ void ofApp::setChannelButton(int channel, bool pressed) {
 	if (channelOpen[0] && channelOpen[1] && channelOpen[2]) {
 		if (level == 3) {
 			stopLevelAudio();
+			turnOffSound.play();
 			messageRevealed = true;
 		} else {
 			++level;
@@ -489,6 +505,11 @@ void ofApp::resetGame() {
 			heartFlashUntil[i][heart] = 0.0f;
 		}
 	}
+
+	// Stop any result sounds before starting a new game.
+	errorBeep.stop();
+	retrySound.stop();
+	turnOffSound.stop();
 
 	startLevelAudio();
 }

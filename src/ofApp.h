@@ -50,6 +50,10 @@ class ofApp : public ofBaseApp{
 		// Play a short sound when a player loses a life.
 		ofSoundPlayer errorBeep;
 
+		// Play a different sound for each game result.
+		ofSoundPlayer retrySound;
+		ofSoundPlayer turnOffSound;
+
 		void startLevelAudio();
 		void stopLevelAudio();
 

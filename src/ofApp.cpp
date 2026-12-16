@@ -34,6 +34,14 @@ void ofApp::setup(){
 	// Raise the blue channel to match the other tracks.
 	radio[2].setVolume(0.60f);
 
+	// Load the sound that plays once when a player loses a life.
+	if (!errorBeep.load("audio/errorbeep.mp3")) {
+		ofLogError() << "Could not load audio/errorbeep.mp3";
+	}
+
+	errorBeep.setLoop(false);
+	errorBeep.setVolume(0.45f);
+
 	// Wait for Firmata to initialize before configuring the pins.
 	ofAddListener(ard.EInitialized, this, &ofApp::setupArduino);
 
@@ -419,6 +427,11 @@ void ofApp::setChannelButton(int channel, bool pressed) {
 	// A wrong press costs one life and flashes the lost heart.
 	if (!insideZone || bombInsideZone) {
 		--lives[channel];
+
+		// Restart the beep for each lost life.
+		errorBeep.stop();
+		errorBeep.play();
+
 		const int lostHeart = lives[channel];
 		heartFlashUntil[channel][lostHeart] = ofGetElapsedTimef() + 0.6f;
 

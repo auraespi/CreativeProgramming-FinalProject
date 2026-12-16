@@ -47,6 +47,9 @@ class ofApp : public ofBaseApp{
 		// Give each channel its own static player.
 		ofSoundPlayer radioStatic[channelCount];
 
+		// Play a short sound when a player loses a life.
+		ofSoundPlayer errorBeep;
+
 		void startLevelAudio();
 		void stopLevelAudio();
 

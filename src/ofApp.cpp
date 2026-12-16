@@ -20,8 +20,19 @@ void ofApp::setup(){
 		}
 
 		radio[i].setLoop(true);
-		radio[i].setVolume(0.25f);
+		radio[i].setVolume(0.35f);
+
+		// Load the static that plays while this channel waits.
+		if (!radioStatic[i].load("audio/radiostatic.wav")) {
+			ofLogError() << "Could not load audio/radiostatic.wav";
+		}
+
+		radioStatic[i].setLoop(true);
+		radioStatic[i].setVolume(0.12f);
 	}
+
+	// Raise the blue channel to match the other tracks.
+	radio[2].setVolume(0.60f);
 
 	// Wait for Firmata to initialize before configuring the pins.
 	ofAddListener(ard.EInitialized, this, &ofApp::setupArduino);
@@ -33,9 +44,10 @@ void ofApp::setup(){
 
 void ofApp::startLevelAudio() {
 
-	// Restart all three radio tracks at the start of a level.
+	// Clear the previous level's audio before starting the new broadcast.
+	stopLevelAudio();
+
 	for (int i = 0; i < channelCount; ++i) {
-		radio[i].stop();
 		radio[i].setPosition(0.0f);
 		radio[i].play();
 	}
@@ -43,9 +55,10 @@ void ofApp::startLevelAudio() {
 
 void ofApp::stopLevelAudio() {
 
-	// Silence any channels that are still playing.
+	// Stop all radio tracks and static loops.
 	for (int i = 0; i < channelCount; ++i) {
 		radio[i].stop();
+		radioStatic[i].stop();
 	}
 }
 
@@ -422,8 +435,13 @@ void ofApp::setChannelButton(int channel, bool pressed) {
 	// Cut only the radio of the channel that was opened.
 	radio[channel].stop();
 
+	// Replace this channel's radio with static.
+	radioStatic[channel].setPosition(0.0f);
+	radioStatic[channel].play();
+
 	if (channelOpen[0] && channelOpen[1] && channelOpen[2]) {
 		if (level == 3) {
+			stopLevelAudio();
 			messageRevealed = true;
 		} else {
 			++level;

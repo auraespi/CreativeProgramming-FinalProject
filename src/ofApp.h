@@ -44,6 +44,9 @@ class ofApp : public ofBaseApp{
 		// Store one radio player per channel.
 		ofSoundPlayer radio[channelCount];
 
+		// Give each channel its own static player.
+		ofSoundPlayer radioStatic[channelCount];
+
 		void startLevelAudio();
 		void stopLevelAudio();
 

@@ -7,6 +7,10 @@ void ofApp::setup(){
 	// Set the title of the broadcast window.
 	ofSetWindowTitle("Break the Capitol");
 
+	if (!titleFont.load("fonts/Pitviper Bold.ttf", 20)) {
+		ofLogError() << "Could not load fonts/Pitviper Bold.ttf";
+	}
+
 	// Load the radio tracks in player order: yellow, green, blue.
 	const std::string audioFiles[channelCount] = {
 		"audio/channel1.wav",
@@ -179,8 +183,19 @@ void ofApp::draw(){
 
 	// Show the title and the instructions before a game starts.
 	if (!gameStarted) {
-		ofSetColor(116, 224, 224);
-		drawCenteredText("BREAK THE CAPITOL", middleY - 100);
+		ofSetColor(226, 90, 80);
+
+		const std::string title = "BREAK THE CAPITOL";
+		const float titleY = middleY - 100.0f;
+
+		if (titleFont.isLoaded()) {
+			// Center the title using the width of the loaded font.
+			const ofRectangle bounds = titleFont.getStringBoundingBox(title, 0, 0);
+			const float titleX = (ofGetWidth() - bounds.width) * 0.5f - bounds.x;
+			titleFont.drawString(title, titleX, titleY);
+		} else {
+			drawCenteredText(title, titleY);
+		}
 
 		ofSetColor(242, 239, 220);
 		drawCenteredText("PRESS ANY BUTTON TO START", middleY - 52);

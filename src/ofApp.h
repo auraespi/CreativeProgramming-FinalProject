@@ -78,6 +78,9 @@ class ofApp : public ofBaseApp{
 		float nextLevelUntil = 0.0f;
 		void drawCenteredText(const std::string & text, float y);
 
+		// Store the font used on the title screen.
+		ofTrueTypeFont titleFont;
+
 		// Keep each player's lives across all three levels.
 		int lives[channelCount] = { 3, 3, 3 };
 		bool gameOver = false;

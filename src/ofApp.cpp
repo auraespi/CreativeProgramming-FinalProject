@@ -1,6 +1,20 @@
 #include "ofApp.h"
 #include <cmath>
 
+/*
+We used ChatGPT as a support resource throughout the development of the project,
+mainly to clarify questions about specific lines of code, debug error messages,
+and help us structure different features step by step, from the visual interface
+and game states to the Arduino inputs and sound playback. All AI usage is documented
+directly in the comments of our final source code.
+However, it is important to emphasize that we maintained full control over the creative
+and technical development process at all times. Rather than simply copying AI-generated
+responses, we used them as a reference to better understand each part of the code,
+evaluate different approaches, and build the game step by step. This allowed us to learn
+throughout the process while ensuring that the final result reflected our own understanding,
+effort, and artistic vision.
+*/
+
 //--------------------------------------------------------------
 void ofApp::setup(){
 
